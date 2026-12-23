@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TransitMind · Växjö transfer simulator</title>
+<meta name="theme-color" content="#f5f6f8">
+<meta name="description" content="Explore bus connections in Växjö with a stop graph, calibrated delay forecasts and 36 historical transfer scenarios.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' fill='%23244ef2' rx='9'/%3E%3Cpath d='M6 10H30M18 10V27' stroke='white' stroke-width='5'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+<script defer src="model.js"></script><script defer src="routes.js"></script><script defer src="map.js"></script><script defer src="engine.js"></script><script defer src="atlas.js"></script><script defer src="app.js"></script>
+</head><body>
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg">
+<symbol id="i-map" viewBox="0 0 24 24"><path d="M3 5l6-3 6 3 6-3v17l-6 3-6-3-6 3zM9 2v17M15 5v17"/></symbol>
+<symbol id="i-stats" viewBox="0 0 24 24"><path d="M4 20h16M6 15V9m6 6V4m6 11v-4"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.4"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M6 4L20 12 6 20z" fill="currentColor"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4"/></symbol>
+<symbol id="i-center" viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/><circle cx="12" cy="12" r="2"/></symbol>
+<symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 10a8 8 0 118 10 8 8 0 01-7-4M4 4v6h6"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></symbol>
+<symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3l10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5"/></symbol>
+<symbol id="i-dial" viewBox="0 0 24 24"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></symbol>
+<symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18"/></symbol>
+<symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 0116 0z"/><circle cx="12" cy="10" r="2.7"/></symbol>
+<symbol id="i-bus" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="16" rx="4"/><path d="M4 12h16M8 16h.1m7.9 0h.1M7 19v2m10-2v2"/></symbol>
+</svg>
+<header><div class="wrap bar">
+<a class="brand" href="#sim"><svg viewBox="0 0 40 40"><rect width="40" height="40" rx="11" fill="#244ef2" stroke="none"/><path d="M8 12h24M20 12v16" stroke="white" stroke-width="4.5"/><circle cx="20" cy="28" r="4.2" fill="white" stroke="none"/></svg>TransitMind</a>
+<nav aria-label="Views"><a href="#sim"><svg><use href="#i-map"/></svg>Simulator</a><a href="#report"><svg><use href="#i-stats"/></svg>Model report</a></nav>
+<button id="about"><svg><use href="#i-info"/></svg>How it works</button></div></header>
+<main class="wrap">
+<section id="sim">
+<div class="intro"><div><h1>Transfer simulator</h1><p class="meta"><svg><use href="#i-pin"/></svg>Växjö, Sweden <i></i> Historical replay · 2026</p></div>
+<div class="selectors">
+<label><svg><use href="#i-bus"/></svg><select id="journey" aria-label="Transfer"></select></label>
+<label><svg><use href="#i-cal"/></svg><select id="date" aria-label="Historical departure"></select></label>
+</div></div>
+<div class="layout">
+<article class="card mapcard">
+<div class="map" id="viewport"><canvas id="city" aria-label="Interactive map of the two bus routes" role="img"></canvas>
+<button id="layers" aria-pressed="true"><svg><use href="#i-layers"/></svg>Network</button>
+<div class="zoom"><button aria-label="Zoom in" id="plus">+</button><button aria-label="Zoom out" id="minus">−</button><button aria-label="Fit both routes" id="fit"><svg><use href="#i-center"/></svg></button></div>
+<div class="key" id="key"></div>
+<div class="attrib"><a href="https://openfreemap.org/" target="_blank" rel="noopener">OpenFreeMap</a> · <a href="https://openmaptiles.org/" target="_blank" rel="noopener">© OpenMapTiles</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a></div></div>
+<div class="replay"><button id="play" aria-label="Play simulation"><svg><use href="#i-play"/></svg></button>
+<div class="time"><small>Simulation</small><span id="clock"></span></div>
+<input type="range" min="0" max="1000" value="0" id="scrub" aria-label="Simulation time">
+<button class="chip" id="speed" title="Change playback speed">60×</button></div>
+</article>
+<article class="card settings">
+<div class="row"><h2>Connection risk</h2><button class="plain" id="reset"><svg><use href="#i-reset"/></svg>Reset</button></div>
+<div class="riskline" aria-live="polite"><strong id="risk"></strong><p id="versus"></p></div>
+<p class="subtitle" id="question"></p>
+<canvas id="hist" role="img" aria-label="Estimated distribution of when transferring riders reach the second bus"></canvas>
+<div class="legend"><span><i class="swatch blue"></i>In time</span><span><i class="swatch orange"></i>Too late</span></div>
+<div class="rule"></div>
+<div class="row"><label for="hold" id="holdlabel">Hold connecting bus</label><output id="holdout" for="hold"></output></div>
+<input id="hold" type="range" min="0" max="180" step="30" value="0">
+<div class="row ticks"><span>Leave on time</span><span>3 min</span></div>
+<div class="reason" id="reason"></div>
+<button class="primary" id="apply"></button>
+<details id="more"><summary><svg><use href="#i-dial"/></svg>Adjust assumptions</summary>
+<div id="knobs"></div>
+<p class="caption">Passenger counts and the walk are scenario assumptions. Changing the delay reruns the model.</p>
+</details>
+</article></div>
+<section class="card audit"><div class="row"><div><h2>Would the hold have worked?</h2><p id="auditnote"></p></div><button class="outline" id="reveal" aria-expanded="false">Check the record</button></div><div id="answer" hidden></div></section>
+<div class="pair"><article class="card info"><div class="row"><h2>Delay along the route</h2><span class="chip" id="horizon"></span></div><p id="routeinfo"></p>
+<canvas id="fan" role="img" aria-label="Forecast departure delay by stop with estimated 80% interval"></canvas>
+<details><summary>Inspect stop forecasts</summary><div id="stoptable"></div></details></article>
+<article class="card info"><h2>Who pays for waiting?</h2><p id="assumptions"></p>
+<div id="costs"></div><p class="caption" id="spill"></p></article></div>
+</section>
+<section id="report" hidden></section>
+</main>
+<footer class="wrap"><span>TransitMind · Nabil Al-Harethi</span><span>Historical model · For research only · <a href="https://huggingface.co/datasets/Traumenteize/kronoberg-transit-punctuality" rel="noopener" target="_blank">Kronoberg data</a></span></footer>
+<dialog id="method" aria-label="How it works"><button class="close" aria-label="Close"><svg><use href="#i-close"/></svg></button>
+<small>TransitMind / Field guide</small><h2>Should a bus wait?</h2>
+<p>Choose a transfer and a dated journey. The blue bus has just departed from the first marked stop. The orange bus is scheduled to leave the transfer stop. Change its hold time to see how the estimated chance of missing it changes.</p>
+<h3>Reading the map</h3><p>Play advances a simulated clock at the selected speed. Lines connect stop coordinates directly. The icons interpolate between forecast departures with a ten-second minimum between stops for the animation. The outgoing segment shows up to eight stops. Drag to pan and use the zoom controls to inspect a stop.</p>
+<h3>Forecast and uncertainty</h3><p>A graph neural network learns from the previous and next neighbours of each named stop. It uses the current delay, the scheduled trip and time features. For each horizon, 501 residual quantiles from a later calibration period generate plausible departures. The chart estimates when passengers would reach the other bus after walking.</p>
+<h3>What is simulated?</h3><p>Recorded bus departures serve as a proxy for when riders can start walking. The connecting service is assumed to depart exactly on schedule plus the chosen hold. Actual arrival times, passenger counts and transfer outcomes are unknown. Use the operator for travel advice.</p>
+<p>The recommendation compares seven holds. Each person already aboard loses the hold time. A transferring rider loses the hold time if they make the bus, or the scheduled gap to the next service in the same direction with the same destination if they miss it. The model caps the penalty at that next departure. It omits later connections, capacity and other network effects.</p>
+<h3>Research and data</h3>
+<p>Inspired by research on <a href="https://arxiv.org/abs/2104.06819" target="_blank" rel="noopener">uncertainty in transfer synchronization</a> and <a href="https://arxiv.org/abs/2106.13576" target="_blank" rel="noopener">urban bus delay prediction</a>. Predictions come from a separate model built for this demo.</p>
+<p>Historical departures from <a href="https://huggingface.co/datasets/Traumenteize/kronoberg-transit-punctuality" target="_blank" rel="noopener">Traumenteize’s Kronoberg transit punctuality archive</a> (CC0), derived from Trafiklab data. Simplified map data from <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a>, © OpenMapTiles and <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> under ODbL.</p>
+</dialog></body></html>

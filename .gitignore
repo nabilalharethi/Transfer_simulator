@@ -1,0 +1,7 @@
+__pycache__/
+.venv/
+*.pyc
+raw/
+node_modules/
+TransitMind.html
+TransitMind-LinkedIn.mp4

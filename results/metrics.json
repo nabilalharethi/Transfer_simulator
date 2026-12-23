@@ -1,0 +1,161 @@
+{
+  "epochs": 15,
+  "visits": 1365232,
+  "observed": 1297995,
+  "stops": 145,
+  "edges": 304,
+  "trips": 57841,
+  "split": [
+    596892,
+    204800,
+    235998
+  ],
+  "overall": {
+    "n": 235998,
+    "mae": 35.2628,
+    "persistent": 59.8385,
+    "schedule": 148.8992,
+    "coverage": 0.7686,
+    "width": 101.1995
+  },
+  "horizons": [
+    {
+      "n": 35258,
+      "mae": 16.3153,
+      "persistent": 25.6506,
+      "schedule": 143.1907,
+      "coverage": 0.7749,
+      "width": 45.6334
+    },
+    {
+      "n": 33563,
+      "mae": 23.2915,
+      "persistent": 40.2472,
+      "schedule": 145.7725,
+      "coverage": 0.7788,
+      "width": 68.2758
+    },
+    {
+      "n": 31917,
+      "mae": 29.895,
+      "persistent": 52.0995,
+      "schedule": 147.2704,
+      "coverage": 0.7687,
+      "width": 86.1829
+    },
+    {
+      "n": 30321,
+      "mae": 35.009,
+      "persistent": 61.2043,
+      "schedule": 148.4798,
+      "coverage": 0.7762,
+      "width": 102.4962
+    },
+    {
+      "n": 28639,
+      "mae": 39.9946,
+      "persistent": 68.8951,
+      "schedule": 151.1482,
+      "coverage": 0.767,
+      "width": 115.6828
+    },
+    {
+      "n": 26989,
+      "mae": 45.0277,
+      "persistent": 76.4949,
+      "schedule": 150.9579,
+      "coverage": 0.7664,
+      "width": 130.8562
+    },
+    {
+      "n": 25558,
+      "mae": 50.0873,
+      "persistent": 84.238,
+      "schedule": 152.9224,
+      "coverage": 0.7573,
+      "width": 141.2697
+    },
+    {
+      "n": 23753,
+      "mae": 55.0887,
+      "persistent": 90.8244,
+      "schedule": 155.1346,
+      "coverage": 0.7517,
+      "width": 154.4483
+    }
+  ],
+  "lines": [
+    {
+      "n": 55105,
+      "mae": 36.0038,
+      "persistent": 62.2823,
+      "schedule": 153.3014,
+      "coverage": 0.7442,
+      "width": 96.9566
+    },
+    {
+      "n": 15494,
+      "mae": 29.3515,
+      "persistent": 50.1176,
+      "schedule": 162.3157,
+      "coverage": 0.762,
+      "width": 78.9801
+    },
+    {
+      "n": 24663,
+      "mae": 43.8372,
+      "persistent": 71.4189,
+      "schedule": 147.0293,
+      "coverage": 0.7632,
+      "width": 125.2792
+    },
+    {
+      "n": 46492,
+      "mae": 35.3569,
+      "persistent": 61.8727,
+      "schedule": 155.4661,
+      "coverage": 0.7653,
+      "width": 100.9154
+    },
+    {
+      "n": 32528,
+      "mae": 33.7544,
+      "persistent": 57.1438,
+      "schedule": 126.6629,
+      "coverage": 0.7992,
+      "width": 105.8889
+    },
+    {
+      "n": 11446,
+      "mae": 29.717,
+      "persistent": 51.7323,
+      "schedule": 175.464,
+      "coverage": 0.7684,
+      "width": 86.6623
+    },
+    {
+      "n": 32890,
+      "mae": 33.0573,
+      "persistent": 50.593,
+      "schedule": 134.6897,
+      "coverage": 0.7839,
+      "width": 98.9775
+    },
+    {
+      "n": 13020,
+      "mae": 33.3552,
+      "persistent": 64.3833,
+      "schedule": 178.513,
+      "coverage": 0.7923,
+      "width": 96.9653
+    },
+    {
+      "n": 4360,
+      "mae": 45.5462,
+      "persistent": 73.8548,
+      "schedule": 101.0472,
+      "coverage": 0.7523,
+      "width": 133.1853
+    }
+  ]
+}
