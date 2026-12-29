@@ -1,14 +1,14 @@
 const assert=require('node:assert/strict');
-require('../dist/model.js');require('../dist/routes.js');require('../dist/engine.js');require('../dist/atlas.js');
+require('../dist/model.js');require('../dist/calibration.js');require('../dist/routes.js');require('../dist/engine.js');require('../dist/atlas.js');
 const examples=require('./parity.json'),stats=NET.metrics;
 assert.equal(stats.horizons.reduce((t,s)=>t+s.n,0),stats.overall.n);
 assert.equal(stats.lines.reduce((t,s)=>t+s.n,0),stats.overall.n);
 let worst=0;
 for(let [s,r,l,h] of examples){
- let p=Transit.infer(s);
+ let p=Transit.infer(s,undefined,false);
  worst=Math.max(worst,...[...r,l,h].map((v,i)=>Math.abs(v-[...p.raw,p.p10,p.p90][i])));
  const altered=s.map((r,i)=>i?[...r.slice(0,6),9000,r[7]]:r);
- assert.deepEqual(Transit.infer(altered),p);
+ assert.deepEqual(Transit.infer(altered,undefined,false),p);
  assert.equal(p.dist.length,501);
  assert(p.dist.every((x,i,a)=>i===0||x>=a[i-1]));
 }
@@ -25,7 +25,9 @@ for(let c of ROUTES.cases){
     assert(z.ready.every((t,i,a)=>!i||t>=a[i-1]));
     let t=Atlas.timeline(c,z);
     for(let times of [t.a,t.b])assert(times.every((v,i,a)=>!i||v>a[i-1]));
-    expected.push([z.target.m,z.target.p10,z.target.p90,z.optimal.hold,z.chosen.miss,z.chosen.cost]);
+    const parts = Transit.explain(c,{...settings,extra},z);
+    assert(Math.abs(parts.on_time_s+parts.observed_effect_s+parts.extra_effect_s-z.target.m)<1e-8);
+    expected.push([z.target.m,z.target.p10,z.target.p90,z.optimal.hold,z.chosen.miss,z.chosen.cost,...Object.values(parts)]);
   }
 }
 if(process.argv.includes('--json'))console.log(JSON.stringify(expected));

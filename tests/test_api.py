@@ -16,5 +16,5 @@ class Replay(unittest.IsolatedAsyncioTestCase):
                 resp=await client.post('/simulate',json={'case_id':k,'hold_s':120,'extra_delay_s':extra})
                 self.assertEqual(resp.status_code,200)
                 z=resp.json()
-                got=[z['forecast_delay_s'],*z['interval80_s'],z['lowest_cost']['hold_s'],z['selected']['miss_risk'],z['selected']['passenger_minutes']]
+                got=[z['forecast_delay_s'],*z['interval80_s'],z['lowest_cost']['hold_s'],z['selected']['miss_risk'],z['selected']['passenger_minutes'],*z['explanation'].values()]
                 for a,b in zip(got,next(oracle),strict=True):self.assertAlmostEqual(a,b,places=7)

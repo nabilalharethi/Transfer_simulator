@@ -181,3 +181,53 @@ h2{font-size:20px}.info .row{gap:4px}.info .chip{font-size:12px}
 th,td{font-size:12px;padding:10px 3px}
 #fan{height:205px}dialog{padding:26px}
 }
+#explain a{font-size:14px;color:var(--blue)}
+.effects{display:grid;grid-template-columns:repeat(4,1fr);margin:18px 0;gap:12px}
+.effects div{padding:14px 16px;border-radius:10px;background:var(--bg)}
+.effects strong{display:block;font-size:21px;margin-top:3px;letter-spacing:-.6px}
+.effects div:last-child{background:#e8efff;color:var(--blue)}
+.evaluation{margin-top:20px}
+.evaluation select,#live select{padding-left:12px}
+.evaluation h2{margin-bottom:0}
+.modelRow{color:var(--blue);font-weight:bold;background:#f3f6ff}
+.meter{display:inline-block;width:52%;height:8px;margin-right:20px;background:#edf0f5;border-radius:4px;overflow:hidden}
+.meter i{display:block;height:100%;background:#a2afc6;border-radius:4px}
+.modelRow i{background:var(--blue)}
+#live label{font-weight:bold;display:block}
+.searchline{display:flex;gap:10px;margin:9px 0 12px}
+.searchline .primary{width:auto}
+.searchline input,.searchline select{flex:1;min-width:0}
+.searchline input{border:1px solid #d6dbe4;border-radius:10px;padding:10px 14px;cursor:text}
+#notice{color:#a93513;font-size:14px}
+#planner{margin:18px 0}
+#planner select{display:block;width:100%;margin:7px 0 16px}
+#planner input{margin:8px 0 15px}
+#margin{background:#f4f6fa;padding:14px;border-radius:10px}
+#margin strong{display:block;font-size:26px;letter-spacing:-.7px}
+.boardscroll{max-height:490px;overflow:auto;margin-top:12px}
+.boardscroll th{position:sticky;top:0;background:white;z-index:1}
+.boardscroll td:nth-child(2),.boardscroll th:nth-child(2){text-align:left}
+#credit{margin-top:17px}
+#boardstatus{font:13px Mono,monospace}
+@media(max-width:1000px){
+  nav{position:static;transform:none;gap:17px}
+  .effects{grid-template-columns:repeat(2,1fr)}
+}
+@media(max-width:800px){
+ nav a svg{display:none}
+ .evaluation .row{flex-wrap:wrap}
+ .meter{display:none}
+ .searchline{flex-wrap:wrap}
+ .searchline .primary{width:100%}
+ .effects{gap:7px}
+ .effects div{padding:12px}
+ .effects small{font-size:10px;letter-spacing:0}
+ .effects strong{font-size:17px}
+}
+@media(max-width:470px){
+ nav{gap:5px}
+ nav a{font-size:13px}
+ .evaluation th{max-width:80px}
+ .effects{margin:10px 0}
+ .effects div{padding:9px}
+}
