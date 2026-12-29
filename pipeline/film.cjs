@@ -1,6 +1,6 @@
 const {createCanvas,GlobalFonts}=require('@napi-rs/canvas');
 const fs=require('node:fs'),path=require('node:path'),{spawn}=require('node:child_process'),{once}=require('node:events');
-for(const f of ['model','routes','map','engine','atlas'])require('../dist/'+f+'.js');
+for(const f of ['model','calibration','routes','map','engine','atlas'])require('../dist/'+f+'.js');
 for(const w of ['400Regular','700Bold'])GlobalFonts.registerFromPath(path.join(__dirname,'../dist/fonts/DMSans_'+w+'.ttf'),'DM');
 const W=1080,H=1350,canvas=createCanvas(W,H),g=canvas.getContext('2d'),duration=22,fps=24;
 const {blue,ink,green}=Atlas,red='#dd4524',muted='#52627b',pale='#e2e8f0',white='#ffffff';

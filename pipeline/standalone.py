@@ -12,11 +12,11 @@ def bundle(path):
     css=re.sub(r'url\((fonts/[^)]+)\)',lambda m:'url('+uri(src/m[1])+')',read('style.css'))
     html=html.replace('<link rel="stylesheet" href="style.css">','<style>'+css+'</style>')
     scripts=re.findall(r'<script defer src="([^"]+)"></script>',html)
-    assert len(scripts)==6
+    assert scripts and len(scripts)==len(set(scripts))
     html=re.sub(r'<script defer src="([^"]+)"></script>','',html)
     code=''.join('<script>'+read(f)+'</script>' for f in scripts)
     notices='\n'.join(f.read_text(encoding='utf-8') for f in sorted((src/'fonts').glob('*.txt')))
     html=html.replace('</body>',code+'<script type="text/plain" id="licenses">'+notices+'</script></body>')
-    assert html.count('</script>')==7 and 'url(fonts/' not in html
+    assert html.count('</script>')==len(scripts)+1 and 'url(fonts/' not in html
     path.write_text(html,encoding='utf-8')
 if __name__=='__main__':bundle(Path(sys.argv[1]) if len(sys.argv)>1 else ROOT/'TransitMind.html')

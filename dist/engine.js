@@ -1,7 +1,15 @@
 (function(G){
 'use strict';
 const M=G.NET,clamp=(v,l,h)=>Math.max(l,Math.min(v,h));
-function infer(seq,delay=seq[0][6]){
+function quantiles(day,h,rolling){
+ const knots=rolling && G.CALIBRATION?.days[day]?.[h-1];
+ if(!knots)return M.grid[h];
+ return Array.from({length:501},(_,i)=>{
+   const k=Math.floor(i/5);
+   return i%5 ? knots[k]+(knots[k+1]-knots[k])*(i%5)/5 : knots[k];
+ });
+}
+function infer(seq,delay=seq[0][6],rolling=true){
  const h=seq.length-1,first=seq[0],last=seq[h];
  if(h<1||h>8||first[1]!==last[1]||delay===-99999)throw Error('Invalid origin or horizon');
  const [d,trip,line,way,stop,t,,timing]=first;
@@ -20,8 +28,20 @@ function infer(seq,delay=seq[0][6]){
  }
  const soft=y=>120*(.04+Math.log1p(Math.exp(y)));
  const m=delay+120*x[0],lo=soft(x[1]),hi=soft(x[2]);
- const dist=M.grid[h].map(z=>m+z*(z<0?lo:hi));
+ const dist=quantiles(d,h,rolling).map(z=>m+z*(z<0?lo:hi));
  return {m,raw:[m-lo,m,m+hi],p10:dist[50],p90:dist[450],dist};
+}
+// Exact paired model runs. Change one input at a time, keeping route and date fixed.
+function explain(c,opt,z){
+ const origin=c.a[0], observed=origin[6], start=observed+opt.extra;
+ const base=infer(c.a,0).m, original=infer(c.a,observed).m;
+ const offset=origin[5]>=3600?-3600:3600;
+ const shifted=c.a.map(r=>r.map((v,k)=>k===5?v+offset:v));
+ const rerun=infer(shifted,start).m;
+ const slack=z.depart+opt.hold-z.hub-opt.walk;
+ return {on_time_s:base,observed_effect_s:original-base,extra_effect_s:z.target.m-original,
+         time_shift_s:offset,shifted_forecast_s:rerun,margin_s:z.depart+opt.hold-z.ready[250],
+         allowable_delay_s:slack};
 }
 function simulation(c,opt){
  const {extra,walk,riders,through,hold}=opt;
@@ -50,5 +70,5 @@ function simulation(c,opt){
  });
  return {forecast,b,ready,options,optimal,chosen,baseline:options[0],stranded,depart,next,actualStart,hub:hub[5],target};
 }
-G.Transit={infer,simulation,clamp};
+G.Transit={infer,simulation,explain,clamp};
 })(globalThis);

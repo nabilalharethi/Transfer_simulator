@@ -128,6 +128,18 @@ function detail(){
  const title=margin>=0?`In time with ${dur(margin)} to spare.`:`Too late by ${dur(-margin)}.`;
  $('#answer').innerHTML=`<strong class="${margin>=0?'good':'warn'}">${title}</strong><p>Line ${first[2]} recorded a departure at ${clock(recorded)}. Adding ${dur(opt.walk)} for the walk puts riders at the connection at ${clock(available)}. ${c.outRecorded===-99999?'The outgoing departure was unobserved.':`Line ${goal[2]} actually departed at ${clock(z.depart+c.outRecorded)}.`}</p><p class="caption">This check uses the original feeder record, even if you changed its delay. It compares a hypothetical hold with a departure-based proxy for rider readiness. Actual passenger transfers are unknown.</p>`;
 }
+function explanation(){
+ const x=Transit.explain(c,opt,z);
+ const signed=v=>(v>0?'+':'')+Math.round(v)+' s';
+ const facts=[
+   ['On-time start',timing(Math.round(x.on_time_s))],
+   ['Recorded delay effect',signed(x.observed_effect_s)],
+   ['Extra delay effect',signed(x.extra_effect_s)],
+   ['Forecast at transfer',timing(Math.round(z.target.m))]
+ ];
+ $('#effects').innerHTML=facts.map(([key,val])=>`<div><small>${key}</small><strong>${val}</strong></div>`).join('');
+ $('#sensitivity').textContent=`Shift this same trip one hour ${x.time_shift_s<0?'earlier':'later'} and the model predicts ${timing(Math.round(x.shifted_forecast_s))} at the transfer. With the current schedule, hold and walk, the median simulated connection is ${dur(Math.round(Math.abs(x.margin_s)))} ${x.margin_s>=0?'inside the deadline':'too late'}.`;
+}
 function timing(s){return s===0?'on time':dur(Math.abs(s))+(s<0?' early':' late')}
 function run(resetMap=false){
  stop();z=Transit.simulation(c,opt);tm=Atlas.timeline(c,z);time=tm.start;
@@ -143,7 +155,7 @@ function run(resetMap=false){
  $('#apply').textContent=opt.hold===optimal.hold?(opt.hold?'Compare with no hold':'Test a 30 s hold'):optimal.hold?'Apply '+dur(optimal.hold)+' hold':'Leave on time';
  $('#key').innerHTML=`<span>${badge(first)} Feeder</span><span>${badge(goal,true)} Connection</span>`;
  $('#city').setAttribute('aria-label',`Line ${first} from ${stopName(c.a[0])} to ${stopName(c.b[0])}, connecting to Line ${goal} toward ${NET.stops[c.dest][0]}. The map shows the first ${c.b.length-1} onward stops.`);
- detail();histogram();fan();if(resetMap||!base)map(true);else animate();
+ detail();explanation();histogram();fan();if(resetMap||!base)map(true);else animate();
 }
 $('#apply').onclick=()=>{opt.hold=z.optimal.hold===opt.hold?(opt.hold?0:30):z.optimal.hold;run()};
 $('#hold').oninput=e=>{opt.hold=+e.target.value;run()};
@@ -185,30 +197,49 @@ function bench(){
    }
  });
 }
+function updatePolicy(){
+ const key=$('#policyGroup').value;
+ const block=key==='all'?POLICY.overall:POLICY.groups.find(item=>String(item.group)===key);
+ const p=block.policies, delta=p.on_time.cost-p.model.cost;
+ $('#policyResult').textContent=`Across ${num(block.n)} eligible connections, the model cost ${Math.abs(delta).toFixed(1)} ${delta>=0?'fewer':'more'} passenger-minutes per connection than leaving on time.`;
+ const names={model:'Model',on_time:'Leave on time',fixed_60:'Wait 1 min',fixed_120:'Wait 2 min'};
+ const mx=Math.max(...Object.values(p).map(v=>v.cost),1);
+ $('#policies').innerHTML=Object.entries(p).map(([k,row])=>
+   `<tr class="${k==='model'?'modelRow':''}"><td>${names[k]}</td><td>${row.hold.toFixed(1)} s</td><td>${(row.miss*100).toFixed(1)}%</td><td><span class="meter"><i style="width:${100*row.cost/mx}%"></i></span>${row.cost.toFixed(1)}</td></tr>`).join('');
+}
 function report(){
- const o=M.overall;
+ const rolling=CALIBRATION.stats;
+ const o={...M.overall,...rolling.overall};
  $('#report').innerHTML=`<div class="intro"><div><h1>Model report</h1><p>Växjö bus lines 1–9 · Forecasts evaluated from 26 October to 10 November 2026</p></div></div>
  <div class="four">${[['Model error',o.mae.toFixed(1)+' s','Mean absolute error'],['Current delay',o.persistent.toFixed(1)+' s','Persistence baseline'],['Band coverage',(100*o.coverage).toFixed(1)+'%','Target of 80%'],['Forecasts',num(o.n),'Across 16 test days']].map(([title,value,sub])=>`<div class="card"><small>${title}</small><strong>${value}</strong><p>${sub}</p></div>`).join('')}</div>
+ <article class="card report evaluation">
+ <div class="row"><h2>Should the bus wait?</h2><select id="policyGroup" aria-label="Backtest corridor"><option value="all">All 12 connections</option>${POLICY.groups.map(g=>`<option value="${g.group}">${g.label}</option>`).join('')}</select></div>
+ <p id="policyResult" aria-live="polite"></p>
+ <table><thead><tr><th>Strategy</th><th>Mean hold</th><th>Missed*</th><th>Passenger-min / connection</th></tr></thead><tbody id="policies"></tbody></table>
+ <p class="caption">*Simulated from the recorded feeder departure, a 90-second walk, eight transferring riders and 26 onboard. The connector leaves on schedule plus the hold. These are estimated outcomes across eligible trips. No passenger transfers were observed.</p>
+ </article>
  <div class="reportgrid"><article class="card report"><h2>Error by stops ahead</h2><p>The model reduced mean absolute error by ${(100*(1-o.mae/o.persistent)).toFixed(1)}% against carrying the latest delay forward. Assuming the schedule alone gave ${o.schedule.toFixed(1)} s.</p>
  <div class="legend"><span><i class="swatch orange"></i>Current delay</span><span><i class="swatch"></i>Graph model</span></div>
  <canvas id="bench" aria-label="Mean absolute error in seconds by horizons of one to eight stops. The graph model has lower error at each horizon." role="img"></canvas></article>
- <article class="card report"><h2>Results by bus line</h2><p>Lower error is better. Coverage is the share of observations inside the forecast band.</p><table><thead><tr><th>Line</th><th>Forecasts</th><th>Baseline</th><th>Model</th><th>Coverage</th></tr></thead><tbody>${M.lines.map((l,i)=>`<tr><td>${badge(i+1)}</td><td>${num(l.n)}</td><td>${l.persistent.toFixed(1)} s</td><td>${l.mae.toFixed(1)} s</td><td>${(l.coverage*100).toFixed(1)}%</td></tr>`).join('')}</tbody></table></article></div>
+ <article class="card report"><h2>Results by bus line</h2><p>Lower error is better. Coverage is the share of observations inside the forecast band.</p><table><thead><tr><th>Line</th><th>Forecasts</th><th>Baseline</th><th>Model</th><th>Coverage</th></tr></thead><tbody>${M.lines.map((l,i)=>`<tr><td>${badge(i+1)}</td><td>${num(l.n)}</td><td>${l.persistent.toFixed(1)} s</td><td>${l.mae.toFixed(1)} s</td><td>${(rolling.lines[i].coverage*100).toFixed(1)}%</td></tr>`).join('')}</tbody></table></article></div>
  <div class="reportgrid"><article class="card report"><h2>Training and evaluation</h2><p>The archive covers ${num(M.visits)} scheduled visits across ${num(M.trips)} trips. ${num(M.observed)} departures have recorded delays. One forecast horizon from one to eight stops is sampled per origin. Unobserved endpoints are excluded.</p>
  <table><thead><tr><th>Service dates in 2026</th><th>Examples</th><th>Use</th></tr></thead><tbody>${['1 Sep – 11 Oct','12 Oct – 25 Oct','26 Oct – 10 Nov'].map((l,i)=>`<tr><td>${l}</td><td>${num(M.split[i])}</td><td>${['Training','Validation','Testing'][i]}</td></tr>`).join('')}</tbody></table>
  <h3>What the network learns</h3><p>Each of ${M.stops} named stops receives information from incoming and outgoing neighbours across ${M.edges} directed links. A neural network combines endpoint embeddings with timing, line and schedule features. It estimates the change in delay at three quantiles.</p></article>
- <article class="card report"><h2>What could go wrong?</h2><p>The average width of the nominal 80% band was ${o.width.toFixed(1)} seconds. Observed coverage fell ${(80-100*o.coverage).toFixed(1)} percentage points short of target. Treat the displayed transfer risks as approximate.</p>
+ <article class="card report"><h2>How reliable are the intervals?</h2><p>Each day uses the previous ${CALIBRATION.window} days of errors at each horizon. The 80% bands cover more departures at the expense of wider intervals. Treat the displayed transfer risks as approximate.</p>
+ <table><thead><tr><th>Calibration</th><th>Coverage</th><th>Mean width</th></tr></thead><tbody>${[M.overall,o].map((r,i)=>`<tr><td>${i?'Rolling':'Fixed'}</td><td>${(100*r.coverage).toFixed(1)}%</td><td>${r.width.toFixed(1)} s</td></tr>`).join('')}</tbody></table>
  <h3>Dependence</h3><p>Windows from the same route and day share conditions. Individual predictions are correlated. There is no independent passenger study.</p>
  <h3>Selection</h3><p>The 36 replays illustrate different risk levels on test dates. They can overlap the evaluation sample. The aggregate scores use every eligible sampled horizon.</p>
  <h3>Scope</h3><p>Observed departure delays are the only measured outcomes. The app cannot verify who caught a bus, how drivers respond to a hold or whether a real policy would improve service.</p></article></div>`;bench();
+ $('#policyGroup').onchange=updatePolicy;updatePolicy();
 }
 function route(){
- stop();view=location.hash==='#report'?'report':'sim';
+ stop();view=['#report','#live'].includes(location.hash)?location.hash.slice(1):'sim';
  for(let a of document.querySelectorAll('nav a')){a.removeAttribute('aria-current');if(a.hash==='#'+view)a.setAttribute('aria-current','page')}
- $('#report').hidden=view!=='report';$('#sim').hidden=view!=='sim';
- if(view==='report')report();else if(!z)list(0);else run(true);
+ $('#live').hidden=view!=='live';$('#report').hidden=view!=='report';$('#sim').hidden=view!=='sim';
+ if(view==='report')report();else if(view==='sim'){if(!z)list(0);else run(true)}
  window.scrollTo(0,0);
 }
-function redraw(){if(view==='report')bench();else{map(true);histogram();fan()}}
+function redraw(){if(view==='report')bench();else if(view==='sim'){map(true);histogram();fan()}}
 $('#about').onclick=()=>{stop();$('#method').showModal()};
 $('.close').onclick=()=>$('#method').close();
 addEventListener('hashchange',route);addEventListener('resize',redraw);
