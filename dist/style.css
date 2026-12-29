@@ -196,6 +196,7 @@ th,td{font-size:12px;padding:10px 3px}
 #live label{font-weight:bold;display:block}
 .searchline{display:flex;gap:10px;margin:9px 0 12px}
 .searchline .primary{width:auto}
+.searchline #provider{flex:0 0 auto}
 .searchline input,.searchline select{flex:1;min-width:0}
 .searchline input{border:1px solid #d6dbe4;border-radius:10px;padding:10px 14px;cursor:text}
 #notice{color:#a93513;font-size:14px}
@@ -218,7 +219,7 @@ th,td{font-size:12px;padding:10px 3px}
  .evaluation .row{flex-wrap:wrap}
  .meter{display:none}
  .searchline{flex-wrap:wrap}
- .searchline .primary{width:100%}
+ .searchline .primary,.searchline #provider{width:100%}
  .effects{gap:7px}
  .effects div{padding:12px}
  .effects small{font-size:10px;letter-spacing:0}

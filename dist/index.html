@@ -84,10 +84,12 @@
 <article class="card audit">
 <form id="searchStation">
 <label for="station">Find a station</label>
-<div class="searchline"><input id="station" type="search" required minlength="2" maxlength="70" value="Växjö station" placeholder="Station or city">
-<button class="outline">Search Sweden</button><button type="button" class="primary" id="slNow">Slussen live · Stockholm</button></div>
+<div class="searchline"><select id="provider" aria-label="Search area">
+<option value="sl">Stockholm · SL</option><option value="trafiklab">Sweden · Trafiklab</option></select>
+<input id="station" type="search" required minlength="2" maxlength="70" placeholder="Try Odenplan">
+<button class="outline">Search</button><button type="button" class="primary" id="slNow">Slussen live · Stockholm</button></div>
 <div class="searchline" id="stationResults" hidden><select id="matches" aria-label="Matching stops"></select><button class="outline" type="button" id="openStop">Load times</button></div>
-<p class="caption">Slussen works without a key on the local API. National search uses the server’s Trafiklab key. The saved Stockholm example works offline.</p>
+<p class="caption">Stockholm works without a key on the local API. National search uses the server’s Trafiklab key. The saved Stockholm example works offline.</p>
 <p role="status" id="notice"></p>
 </form>
 </article>

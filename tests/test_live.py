@@ -21,6 +21,15 @@ class Stations(unittest.IsolatedAsyncioTestCase):
         self.client=AsyncClient(transport=ASGITransport(app=app),base_url='http://test')
         self.addAsyncCleanup(self.client.aclose)
 
+    @patch.dict(os.environ, {'TRAFIKLAB_API_KEY':'national-only'})
+    @patch('live.httpx.get')
+    async def test_stockholm_search_without_key(self, get):
+        get.return_value=Response(200,request=httpx.Request('GET','https://example.org'),
+            json=[{'id':1079,'name':'Stockholm Odenplan'},{'id':9192,'name':'Slussen'}])
+        response=await self.client.get('/live/stops?provider=sl&q=oden')
+        self.assertEqual(response.json(),[{'id':'1079','name':'Stockholm Odenplan'}])
+        get.assert_called_once_with('https://transport.integration.sl.se/v1/sites',params=None,timeout=6)
+
     def test_sweden_time(self):
         self.assertEqual(seconds('2026-06-02T00:00:00'),seconds('2026-06-01T22:00:00Z'))
         self.assertEqual(seconds('2026-12-30T00:00:00'),seconds('2026-12-29T23:00:00Z'))

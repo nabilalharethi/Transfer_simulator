@@ -6,7 +6,7 @@
   });
   const clock = t => local.format(new Date(t*1000));
   const duration = s => Math.floor(s/60)+' min '+s%60+' s';
-  let board, request, station;
+  let board, request, station, searchProvider;
 
   function status(){
     if(!board.fetched){
@@ -101,6 +101,7 @@
 
   function sample(){
     request?.abort();
+    request=null;
     station=null;
     el('stationResults').hidden=true;
     draw({provider:'sl',departures:SLUSSEN,arrivals:[]},'Slussen · Stockholm');
@@ -143,7 +144,8 @@
   el('searchStation').onsubmit=e=>{
     e.preventDefault();
     el('stationResults').hidden=true;
-    get('/live/stops?'+new URLSearchParams({q:el('station').value.trim()}),matches=>{
+    searchProvider=el('provider').value;
+    get('/live/stops?'+new URLSearchParams({provider:searchProvider,q:el('station').value.trim()}),matches=>{
       if(!matches.length){
         el('notice').textContent='No matches. Try another station name.';
         return;
@@ -152,9 +154,16 @@
       el('stationResults').hidden=false;
     });
   };
+  el('provider').onchange=()=>{
+    request?.abort();
+    request=null;
+    el('stationResults').hidden=true;
+    el('notice').textContent='';
+    el('station').placeholder=el('provider').value==='sl'?'Try Odenplan':'Try Växjö station';
+  };
   el('openStop').onclick=()=>{
     const option=el('matches').selectedOptions[0];
-    if(option)load('trafiklab',option.value,option.text);
+    if(option)load(searchProvider,option.value,option.text);
   };
   el('slNow').onclick=()=>load('sl','9192','Slussen · Stockholm');
   el('refresh').onclick=()=>{if(station)load(...station)};

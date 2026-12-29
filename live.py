@@ -48,7 +48,7 @@ def get_json(url, ttl=30):
             raise HTTPException(429, 'The transit provider is busy. Try again in a minute.')
         response.raise_for_status()
         payload = response.json()
-        if not isinstance(payload, dict):
+        if not isinstance(payload, list if url == SL.rstrip('/') else dict):
             raise ValueError()
     except (httpx.HTTPError, ValueError, ImportError):
         # Never pass provider URLs (including the key) back in exceptions.
@@ -70,7 +70,7 @@ def events(payload, kind, sl=False):
         try:
             trip = item.get('journey' if sl else 'trip') or {}
             states = [item.get('state'), trip.get('state')]
-            if item.get('canceled') or any('CANCEL' in str(s).upper() for s in states):
+            if str(item.get('canceled')).lower() == 'true' or any('CANCEL' in str(s).upper() for s in states):
                 continue
             route = item['line' if sl else 'route']
             scheduled = seconds(item['scheduled'])
@@ -101,8 +101,20 @@ def events(payload, kind, sl=False):
 
 
 @router.get('/stops')
-def stops(q: str = Query(min_length=2, max_length=70, pattern=r"^[\p{L}\p{N}][\p{L}\p{N} .()’'-]+$")):
-    data, _ = get_json(TL + 'stops/name/' + quote(q.strip(), safe=''), ttl=3600)
+def stops(provider: Literal['sl','trafiklab'] = 'trafiklab',
+          q: str = Query(min_length=2, max_length=70, pattern=r"^[\p{L}\p{N}][\p{L}\p{N} .()’'-]+$")):
+    query = q.strip()
+    if len(query) < 2:
+        raise HTTPException(422, 'Enter at least two characters.')
+    if provider == 'sl':
+        sites, _ = get_json(SL.rstrip('/'), ttl=3600)
+        term = query.casefold()
+        matches = [dict(id=str(site['id']), name=site['name']) for site in sites
+                   if isinstance(site, dict) and isinstance(site.get('name'), str)
+                   and term in site['name'].casefold() and str(site.get('id', '')).isdigit()]
+        matches.sort(key=lambda s: (not s['name'].casefold().startswith(term), len(s['name'])))
+        return matches[:20]
+    data, _ = get_json(TL + 'stops/name/' + quote(query, safe=''), ttl=3600)
     if not isinstance(data.get('stop_groups'), list):
         raise HTTPException(502, 'Unrecognized stop search response.')
     return [dict(id=str(s['id']), name=str(s['name'])) for s in data['stop_groups']
