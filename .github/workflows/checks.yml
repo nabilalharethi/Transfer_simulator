@@ -1,5 +1,5 @@
-name: Test TransitMind
-on: [push, pull_request]
+name: TransitMind demo
+on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
 jobs:
@@ -14,7 +14,36 @@ jobs:
         with:
           node-version: '22'
       - run: python -m pip install -r requirements-api.txt
-      - run: node --check dist/app.js
+      - run: for file in dist/*.js; do node --check "$file"; done
       - run: node tests/check.cjs
       - run: python -m unittest discover -s tests
       - run: python pipeline/standalone.py
+      - name: Save the self-contained demo
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v6
+        with:
+          name: TransitMind
+          path: TransitMind.html
+          if-no-files-found: error
+      - name: Package the static website
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && (github.event.repository.has_pages || github.event_name == 'workflow_dispatch')
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist
+  deploy:
+    needs: verify
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && (github.event.repository.has_pages || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish the tested site
+        id: deployment
+        uses: actions/deploy-pages@v4
