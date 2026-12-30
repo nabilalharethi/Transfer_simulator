@@ -138,6 +138,11 @@ function explanation(){
    ['Forecast at transfer',timing(Math.round(z.target.m))]
  ];
  $('#effects').innerHTML=facts.map(([key,val])=>`<div><small>${key}</small><strong>${val}</strong></div>`).join('');
+ const median=Math.round(z.ready[250]);
+ transferChart($('#forecastChart'),{
+   start:median-opt.walk,walk:opt.walk,depart:z.depart,hold:opt.hold,clock,
+   first:'Line '+c.a[0][2]+' · Walk starts',last:'Line '+c.b[0][2]+' · Departs'
+ });
  $('#sensitivity').textContent=`Shift this same trip one hour ${x.time_shift_s<0?'earlier':'later'} and the model predicts ${timing(Math.round(x.shifted_forecast_s))} at the transfer. With the current schedule, hold and walk, the median simulated connection is ${dur(Math.round(Math.abs(x.margin_s)))} ${x.margin_s>=0?'inside the deadline':'too late'}.`;
 }
 function timing(s){return s===0?'on time':dur(Math.abs(s))+(s<0?' early':' late')}
@@ -197,11 +202,40 @@ function bench(){
    }
  });
 }
+function corridors(){
+ const change=g=>g.policies.on_time.cost-g.policies.model.cost;
+ const groups=[...POLICY.groups].sort((a,b)=>change(b)-change(a));
+ const max=Math.ceil(Math.max(...groups.map(g=>g.policies.on_time.cost),...groups.map(g=>g.policies.model.cost))/10)*10;
+ const scale=v=>(100*v/max)+'%';
+ $('#axis').textContent='0 to '+max+' min';
+ for(const g of groups){
+   const a=g.policies.on_time.cost,b=g.policies.model.cost;
+   const button=document.createElement('button');
+   button.dataset.group=g.group;
+   const [route,station]=g.label.split(' · ');
+   const delta=change(g);
+   const detail=delta===0?'Same':Math.abs(delta).toFixed(1)+(delta>0?' fewer':' more');
+   button.className=delta<0?'higher':'';
+   button.innerHTML=`<span>${route}<em>${station}</em></span>
+   <span class="corridor-track" aria-hidden="true"><i style="left:${scale(Math.min(a,b))};width:${scale(Math.abs(delta))}"></i>
+   <b style="left:${scale(a)}"></b><b style="left:${scale(b)}"></b></span>
+   <span>${detail}</span>`;
+   button.setAttribute('aria-label',g.label+', '+g.n+' connections. Leave on time '+a.toFixed(1)+', model '+b.toFixed(1)+' passenger-minutes. '+detail);
+   button.onclick=()=>{
+     $('#policyGroup').value=g.group;
+     updatePolicy();
+     $('#policyGroup').focus({preventScroll:true});
+     $('.evaluation').scrollIntoView({block:'start'});
+   };
+   $('#corridors').append(button);
+ }
+}
 function updatePolicy(){
  const key=$('#policyGroup').value;
+ for(const button of $('#corridors').children)button.setAttribute('aria-pressed',String(key===button.dataset.group));
  const block=key==='all'?POLICY.overall:POLICY.groups.find(item=>String(item.group)===key);
  const p=block.policies, delta=p.on_time.cost-p.model.cost;
- $('#policyResult').textContent=`Across ${num(block.n)} eligible connections, the model cost ${Math.abs(delta).toFixed(1)} ${delta>=0?'fewer':'more'} passenger-minutes per connection than leaving on time.`;
+ $('#policyResult').textContent=delta===0?`Both strategies cost ${p.model.cost.toFixed(1)} passenger-minutes per connection across ${num(block.n)} eligible connections.`:`Across ${num(block.n)} eligible connections, the model cost ${Math.abs(delta).toFixed(1)} ${delta>=0?'fewer':'more'} passenger-minutes per connection than leaving on time.`;
  const names={model:'Model',on_time:'Leave on time',fixed_60:'Wait 1 min',fixed_120:'Wait 2 min'};
  const mx=Math.max(...Object.values(p).map(v=>v.cost),1);
  $('#policies').innerHTML=Object.entries(p).map(([k,row])=>
@@ -218,6 +252,11 @@ function report(){
  <table><thead><tr><th>Strategy</th><th>Mean hold</th><th>Missed*</th><th>Passenger-min / connection</th></tr></thead><tbody id="policies"></tbody></table>
  <p class="caption">*Simulated from the recorded feeder departure, a 90-second walk, eight transferring riders and 26 onboard. The connector leaves on schedule plus the hold. These are estimated outcomes across eligible trips. No passenger transfers were observed.</p>
  </article>
+ <article class="card report audit">
+ <h2>Which connections benefit from waiting?</h2>
+ <p>Estimated passenger-minutes per connection. Lower is better. Select a route to compare all four strategies above.</p>
+ <div class="corridor-key"><span>Leave on time</span><span>Model</span><span id="axis"></span></div>
+ <div id="corridors"></div></article>
  <div class="reportgrid"><article class="card report"><h2>Error by stops ahead</h2><p>The model reduced mean absolute error by ${(100*(1-o.mae/o.persistent)).toFixed(1)}% against carrying the latest delay forward. Assuming the schedule alone gave ${o.schedule.toFixed(1)} s.</p>
  <div class="legend"><span><i class="swatch orange"></i>Current delay</span><span><i class="swatch"></i>Graph model</span></div>
  <canvas id="bench" aria-label="Mean absolute error in seconds by horizons of one to eight stops. The graph model has lower error at each horizon." role="img"></canvas></article>
@@ -230,7 +269,7 @@ function report(){
  <h3>Dependence</h3><p>Windows from the same route and day share conditions. Individual predictions are correlated. There is no independent passenger study.</p>
  <h3>Selection</h3><p>The 36 replays illustrate different risk levels on test dates. They can overlap the evaluation sample. The aggregate scores use every eligible sampled horizon.</p>
  <h3>Scope</h3><p>Observed departure delays are the only measured outcomes. The app cannot verify who caught a bus, how drivers respond to a hold or whether a real policy would improve service.</p></article></div>`;bench();
- $('#policyGroup').onchange=updatePolicy;updatePolicy();
+ corridors();$('#policyGroup').onchange=updatePolicy;updatePolicy();
 }
 function route(){
  stop();view=['#report','#live'].includes(location.hash)?location.hash.slice(1):'sim';

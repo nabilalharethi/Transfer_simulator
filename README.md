@@ -1,5 +1,7 @@
 # TransitMind
 
+**[TransitMind demo on GitHub Actions](https://github.com/nabilalharethi/Transfer_simulator/actions/workflows/checks.yml?query=branch%3Amain)** · [Open the simulator locally](#start-with-the-campus-trip) · [Stockholm example](#try-the-slussen-transfer)
+
 **Should Line 4 wait for people arriving on Line 3?** Explore 36 historical bus connections in Växjö, Sweden. A graph neural network forecasts departure delays. A separate simulator compares seven possible holds and shows what each would cost the people on both buses.
 
 The **Live board** adds Stockholm and stop search across Sweden. The **Model report** compares four hold strategies on 2,096 eligible connections. The graph model covers Växjö only.
@@ -9,6 +11,20 @@ The **Live board** adds Stockholm and stop search across Sweden. The **Model rep
 *This image shows the original fixed calibration. The current simulator uses the previous three days of forecast errors.*
 
 Built by Nabil Al-Harethi · Applied AI, information visualization and human–computer interaction.
+
+## Try the Slussen transfer
+
+Open **Live board** in the demo. Bus 402 was expected at bay B at 01:04:03 and bus 96 was expected to leave bay G at 01:06:11. The two estimates leave 128 seconds to change buses. Increase **Walking time** from 2 minutes to 2 minutes 30 seconds. The margin changes from 8 seconds spare to 22 seconds late. Choose **Try a 30 s hold** to see how the departure would change. Walking times and holds are assumptions.
+
+The saved example uses two selected estimates for Slussen T-bana from [Trafiklab.se](https://www.trafiklab.se/api/our-apis/trafiklab-realtime-apis/) on 30 December 2026, converted to timestamps under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Open **Change station or data source** to try ten additional departures from SL.
+
+The timeline takes a cue from the subway map chapter of *Beautiful Visualization* (O’Reilly). It keeps the connection easy to follow by giving each event its own row and using horizontal distance for elapsed time. The same layout appears in the simulator under **Why this forecast?**. The report ranks all 12 corridors by the difference in estimated passenger-minutes. Select a row to compare the four policies.
+
+## GitHub Actions demo
+
+The [demo workflow](.github/workflows/checks.yml) tests the JavaScript, Python API and browser interactions. On a successful main build, open the run and download **TransitMind** from **Artifacts**. Extract the archive and open `TransitMind.html`. The two saved Stockholm boards, Växjö replays and backtest work without a server.
+
+To publish the static site, select **GitHub Actions** in **Settings → Pages → Build and deployment**, then run **TransitMind demo** on `main`. Once Pages is enabled, successful pushes to `main` deploy only `dist/`. The deployment link on the run opens the app. Add `#live` to open Slussen directly. No API credentials are used by the build.
 
 ## Start with the campus trip
 
@@ -30,7 +46,7 @@ Open [TransitMind](http://127.0.0.1:8000/) in your browser.
 
 ## Live connections across Sweden
 
-- **Stockholm without a key.** In [Live board](http://127.0.0.1:8000/#live), select **Slussen live · Stockholm**. The server requests SL departures for site 9192. Alternatively, leave **Stockholm · SL** selected, search for Odenplan or another SL stop, select a match and choose **Load times**. Choose two services, then vary walking and hold times. SL supplies departures only, so the first service's departure is the proxy for when walking starts. The saved 30 December 2026 board uses ten archived predictions from this stop. It remains clearly labelled offline.
+- **Stockholm without a key.** In [Live board](http://127.0.0.1:8000/#live), open **Change station or data source** and select **Slussen live · Stockholm**. The server requests SL departures for site 9192. Alternatively, leave **Stockholm · SL** selected, search for Odenplan or another SL stop, select a match and choose **Load times**. Choose two services, then vary walking and hold times. SL supplies departures only, so the first service's departure is the proxy for when walking starts. The saved 30 December 2026 board uses ten archived predictions from this stop. It remains clearly labelled offline.
 - **Other Swedish stops.** Set `TRAFIKLAB_API_KEY` in the server environment before starting Uvicorn, using a [Trafiklab Realtime key](https://www.trafiklab.se/api/our-apis/trafiklab-realtime-apis/). Choose **Sweden · Trafiklab**. Search for Växjö, Göteborg or another stop, select a stop group and choose **Load times**. Compare an arrival and a departure. Availability of operator estimates varies. A group can include multiple platforms.
 - **Reading the board.** Refresh manually. The server caches times for 30 seconds, searches for an hour and limits outgoing calls to 20 per minute per process. The board flags data older than two minutes. Failed requests leave the displayed board unchanged. Check the operator for disruptions. The displayed margin is a time difference using operator estimates or scheduled times, the walk and any hypothetical hold. It is independent of the historical model.
 - **Running locally.** Keep the key on the server. The static HTML and simple file servers support only the saved example. For a shared deployment add application-level access controls and quota management.
