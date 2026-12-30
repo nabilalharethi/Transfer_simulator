@@ -91,3 +91,11 @@ globalThis.SLUSSEN=[
     "updated": true
   }
 ];
+
+// Selected operator estimates from Trafiklab.se (CC BY 4.0), Slussen T-bana,
+// stop group 740020101 on 30 Dec 2026. Local timestamps converted to seconds.
+globalThis.SLUSSEN_PAIR={
+  provider:'trafiklab',
+  arrivals:[{line:'402',place:'Nacka Forum',platform:'B',at:Date.parse('2026-12-30T01:04:03+01:00')/1000,updated:true}],
+  departures:[{line:'96',place:'Odenplan',platform:'G',at:Date.parse('2026-12-30T01:06:11+01:00')/1000,updated:true}]
+};

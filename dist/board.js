@@ -5,7 +5,7 @@
     timeZone:'Europe/Stockholm', hour:'2-digit',minute:'2-digit',second:'2-digit'
   });
   const clock = t => local.format(new Date(t*1000));
-  const duration = s => Math.floor(s/60)+' min '+s%60+' s';
+  const duration = s => s<60?s+' s':Math.floor(s/60)+' min'+(s%60?' '+s%60+' s':'');
   let board, request, station, searchProvider;
 
   function status(){
@@ -26,22 +26,43 @@
     for(const key of ['walk','hold']){
       const input=el(key+'Live');
       el(key+'Text').textContent=duration(+input.value);
+      input.setAttribute('aria-valuetext',duration(+input.value));
       input.style.setProperty('--f',100*input.value/input.max+'%');
     }
     const box=el('margin');
+    el('comparisons').hidden=true;
     if(!a || !b || a===b || (a.trip && a.trip===b.trip)){
       box.textContent='Select two different services.';
       return;
     }
-    const margin=b.at+hold-a.at-walk;
-    const result=document.createElement('strong');
-    result.className=margin>=0?'good':'warn';
-    result.textContent=duration(Math.abs(margin))+(margin>=0?' to spare':' too late');
-    const detail=document.createElement('p');
-    detail.textContent='Ready at '+clock(a.at+walk)+'. Connection at '+clock(b.at+hold)+'.'+
-      (a.updated&&b.updated?'':' Includes scheduled times.')+
-      (hold?' The hold is an experiment only.':'');
-    box.replaceChildren(result,detail);
+    transferChart(box,{
+      start:a.at,walk,depart:b.at,hold,clock,
+      first:a.line+(board.provider==='sl'?' · Walk starts':' · Arrival')+(a.platform?' · '+a.platform:''),
+      last:b.line+' · Departs'+(b.platform?' · '+b.platform:'')
+    });
+    el('comparisons').hidden=false;
+    const planned=a.updated&&b.updated?'Operator estimates':'Includes scheduled times';
+    el('compareIntro').textContent=planned+' · '+duration(walk)+' walk. Select a hold to update the timeline. Holds are simulated.';
+    const buttons=[0,30,60,90,120,150,180].map(seconds=>{
+      const slack=b.at+seconds-a.at-walk;
+      const button=document.createElement('button');
+      button.type='button';
+      button.setAttribute('aria-pressed',String(seconds===hold));
+      button.className=slack<0?'late':'made';
+      const label=document.createElement('b'), delta=document.createElement('span');
+      label.textContent=seconds?duration(seconds):'No hold';
+      delta.textContent=slack===0?'On time':duration(Math.abs(slack))+(slack<0?' late':' spare');
+      button.append(label,delta);
+      button.onclick=()=>setHold(seconds,true);
+      return button;
+    });
+    el('optionsLive').replaceChildren(...buttons);
+  }
+
+  function setHold(seconds,focus=false){
+    el('holdLive').value=seconds;
+    adjust();
+    if(focus)el('optionsLive').querySelector('[aria-pressed=true]')?.focus({preventScroll:true});
   }
 
   function draw(data, name){
@@ -61,7 +82,7 @@
       line.className='line';
       line.textContent=d.line;
       row.insertCell().append(line);
-      for(const value of [d.place,d.platform||'–',clock(d.scheduled),d.updated?clock(d.at):'–']){
+      for(const value of [d.place,d.platform||'–',d.scheduled==null?'–':clock(d.scheduled),d.updated?clock(d.at):'–']){
         row.insertCell().textContent=value;
       }
     }
@@ -71,7 +92,9 @@
       cell.textContent='No upcoming departures available.';
     }
     el('planner').hidden=!board.incoming.length||!board.departures.length;
-    el('basis').textContent=el('planner').hidden?'Both services need available times.':
+    el('basis').textContent=(!proxy && !board.fetched)?
+      'Bus 402 from Nacka Forum to bus 96 toward Odenplan. Test the walk from bay B to bay G.':
+      el('planner').hidden?'Both services need available times.':
       proxy?'SL supplies departures. Use the first departure as a proxy for when you start walking.':
       'Compare an arrival and a departure at this stop group. Allow time between platforms.';
     el('inLabel').textContent=proxy?'Start walking at departure':'Incoming arrival';
@@ -80,7 +103,10 @@
         (d.platform?' · '+d.platform:'')+(d.updated?'':' (schedule)'),String(i)));
       el(id).replaceChildren(...options);
     }
-    if(!el('planner').hidden){
+    if(el('planner').hidden){
+      el('margin').textContent='No transfer available.';
+      el('comparisons').hidden=true;
+    }else{
       const first=board.incoming[0];
       const next=board.departures.findIndex(d=>d.at>first.at && (!first.trip||d.trip!==first.trip));
       el('outgoing').selectedIndex=Math.max(0,next);
@@ -99,12 +125,15 @@
     }
   }
 
-  function sample(){
+  function sample(proxy=false){
     request?.abort();
     request=null;
     station=null;
     el('stationResults').hidden=true;
-    draw({provider:'sl',departures:SLUSSEN,arrivals:[]},'Slussen · Stockholm');
+    el('walkLive').value=120;
+    el('holdLive').value=0;
+    el('changeStation').open=false;
+    draw(proxy?{provider:'sl',departures:SLUSSEN,arrivals:[]}:{...SLUSSEN_PAIR},'Slussen · Stockholm');
   }
 
   async function get(path, done){
@@ -167,7 +196,14 @@
   };
   el('slNow').onclick=()=>load('sl','9192','Slussen · Stockholm');
   el('refresh').onclick=()=>{if(station)load(...station)};
-  el('sample').onclick=sample;
+  el('sample').onclick=()=>sample();
+  el('showSL').onclick=()=>sample(true);
+  el('testHold').onclick=()=>setHold(30);
+  el('noHold').onclick=()=>setHold(0);
+  if(location.protocol==='file:' || location.hostname.endsWith('.github.io')){
+    el('searchStation').hidden=true;
+    el('setup').hidden=false;
+  }
   for(const id of ['incoming','outgoing','holdLive','walkLive'])el(id).oninput=adjust;
   sample();
   setInterval(status,15000);

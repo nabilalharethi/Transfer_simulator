@@ -3,11 +3,11 @@
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TransitMind · Swedish transfer simulator</title>
 <meta name="theme-color" content="#f5f6f8">
-<meta name="description" content="Explore bus connections in Växjö with a stop graph, calibrated delay forecasts and 36 historical transfer scenarios.">
+<meta name="description" content="Compare bus connections in Stockholm and simulate holding policies for 36 historical transfers in Växjö.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' fill='%23244ef2' rx='9'/%3E%3Cpath d='M6 10H30M18 10V27' stroke='white' stroke-width='5'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
 <script defer src="model.js"></script><script defer src="routes.js"></script><script defer src="map.js"></script><script defer src="calibration.js"></script><script defer src="policy.js"></script>
-<script defer src="slussen.js"></script><script defer src="board.js"></script>
+<script defer src="connection.js"></script><script defer src="slussen.js"></script><script defer src="board.js"></script>
 <script defer src="engine.js"></script><script defer src="atlas.js"></script><script defer src="app.js"></script>
 </head><body>
 <svg style="display:none" xmlns="http://www.w3.org/2000/svg">
@@ -68,7 +68,10 @@
 <section class="card audit" id="explain">
 <div class="row"><h2>Why this forecast?</h2><a href="#report">See model results</a></div>
 <div class="effects" id="effects"></div>
-<p id="sensitivity"></p><p class="caption">These comparisons rerun the model with one change at a time. They cannot establish what caused a delay.</p>
+<p id="sensitivity"></p>
+<details class="forecast-path"><summary>See the median transfer timeline</summary>
+<div id="forecastChart" class="trip"></div>
+<p class="caption">Walking starts at the median forecast for the feeder’s departure from the hub. The risk above uses the full distribution.</p></details><p class="caption">These comparisons rerun the model with one change at a time. They cannot establish what caused a delay.</p>
 </section>
 <section class="card audit"><div class="row"><div><h2>Would the hold have worked?</h2><p id="auditnote"></p></div><button class="outline" id="reveal" aria-expanded="false">Check the record</button></div><div id="answer" hidden></div></section>
 <div class="pair"><article class="card info"><div class="row"><h2>Delay along the route</h2><span class="chip" id="horizon"></span></div><p id="routeinfo"></p>
@@ -79,9 +82,13 @@
 </section>
 <section id="report" hidden></section>
 <section id="live" hidden>
-<div class="intro"><div><h1>Station board</h1><p>Compare a transfer using operator times in Sweden.</p></div>
-<button class="outline" id="sample">Load saved example</button></div>
-<article class="card audit">
+<div class="intro">
+<div><h1 id="boardname"></h1><p id="boardstatus"></p></div>
+<div class="board-actions"><button class="outline" id="sample">Reset example</button><button class="outline" id="refresh" hidden>Refresh</button></div>
+</div>
+<details class="card info" id="changeStation"><summary>Change station or data source</summary>
+<div class="board-actions"><button class="outline" id="showSL">Slussen · 10 saved SL departures</button></div>
+<p id="setup" class="caption" hidden>Live search requires the TransitMind API. <a href="https://github.com/nabilalharethi/Transfer_simulator#start-with-the-campus-trip">Run it locally</a> to query SL or Trafiklab.</p>
 <form id="searchStation">
 <label for="station">Find a station</label>
 <div class="searchline"><select id="provider" aria-label="Search area">
@@ -90,30 +97,30 @@
 <button class="outline">Search</button><button type="button" class="primary" id="slNow">Slussen live · Stockholm</button></div>
 <div class="searchline" id="stationResults" hidden><select id="matches" aria-label="Matching stops"></select><button class="outline" type="button" id="openStop">Load times</button></div>
 <p class="caption">Stockholm works without a key on the local API. National search uses the server’s Trafiklab key. The saved Stockholm example works offline.</p>
-<p role="status" id="notice"></p>
 </form>
-</article>
-<div class="pair">
-<article class="card info">
-<div class="row"><h2 id="boardname"></h2><button class="plain" id="refresh" hidden><svg><use href="#i-reset"/></svg>Refresh</button></div>
-<p id="boardstatus"></p>
-<div class="boardscroll"><table><thead><tr><th>Line</th><th>Destination</th><th>Bay</th><th>Scheduled</th><th>Expected</th></tr></thead><tbody id="departures"></tbody></table></div>
-<p class="caption">Local Swedish times. A dash in Expected means schedule only. Cancelled trips are excluded.</p>
-</article>
-<article class="card info">
-<h2>Can I make the connection?</h2>
+<p role="status" id="notice"></p>
+</details>
+<div class="pair board-pair">
+<article class="card trip" id="margin" aria-live="polite" aria-atomic="true"></article>
+<article class="card info" id="adjustments"><h2>Test the connection</h2>
 <p id="basis"></p>
 <div id="planner">
 <label for="incoming" id="inLabel">Incoming</label><select id="incoming"></select>
 <label for="outgoing">Connecting departure</label><select id="outgoing"></select>
-<div class="row"><label for="walkLive">Walk</label><output for="walkLive" id="walkText"></output></div>
+<div class="row"><label for="walkLive">Walking time</label><output for="walkLive" id="walkText"></output></div>
 <input type="range" id="walkLive" min="0" max="900" step="15" value="120">
 <div class="row"><label for="holdLive">Hypothetical hold</label><output for="holdLive" id="holdText"></output></div>
 <input type="range" id="holdLive" min="0" max="180" step="30" value="0">
-<div id="margin" aria-live="polite"></div></div>
+<div class="board-actions"><button id="testHold" class="primary">Try a 30 s hold</button><button id="noHold" class="outline">No hold</button></div></div>
 <p class="caption">This compares times directly. No Växjö model scores are applied. Confirm travel plans with the operator.</p>
 </article>
 </div>
+<article class="card info audit" id="comparisons"><h2>What would waiting change?</h2>
+<p id="compareIntro"></p><div id="optionsLive"></div>
+</article>
+<details class="card info audit"><summary>Departure timetable</summary><div class="boardscroll"><table><thead><tr><th>Line</th><th>Destination</th><th>Bay</th><th>Scheduled</th><th>Expected</th></tr></thead><tbody id="departures"></tbody></table></div>
+<p class="caption">Local Swedish times. A dash means no time is shown. When an estimate is missing, the timeline uses the schedule. Cancelled trips are excluded.</p>
+</details>
 <p id="credit" class="caption"></p>
 </section>
 </main>
